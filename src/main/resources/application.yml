@@ -11,6 +11,10 @@ spring:
   application:
     name: pendaftaran-mahasiswa-asing
 
+  mail:
+    host: ${SPRING_MAIL_HOST:localhost}
+    port: ${SPRING_MAIL_PORT:587}
+
   # ===================================================
   # DATABASE (Default H2 lokal tanpa Docker; override via env untuk PostgreSQL)
   # ===================================================

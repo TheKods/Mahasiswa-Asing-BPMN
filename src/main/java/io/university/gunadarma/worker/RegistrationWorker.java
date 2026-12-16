@@ -2,6 +2,7 @@ package io.university.gunadarma.worker;
 
 import io.camunda.client.annotation.JobWorker;
 import io.camunda.client.api.response.ActivatedJob;
+import io.camunda.client.api.worker.JobClient;
 import io.university.gunadarma.entity.Pendaftaran;
 import io.university.gunadarma.repository.PendaftaranRepository;
 import org.slf4j.Logger;
@@ -48,26 +49,48 @@ public class RegistrationWorker {
         );
     }
 
-    @JobWorker(type = "Verifikasi-Email")
-    public Map<String, Object> handleEmailVerification(final ActivatedJob job) {
+    @JobWorker(type = "Verifikasi-Email", autoComplete = false)
+    public void handleEmailVerification(final JobClient client, final ActivatedJob job) {
         LOG.info("Memverifikasi email (job={})", job.getKey());
         Map<String, Object> vars = job.getVariablesAsMap();
-        boolean emailVerified = vars != null && vars.get("email") != null && !vars.get("email").toString().isBlank();
-        return Map.of(
-            "emailVerificationStatus", emailVerified ? "VERIFIED" : "FAILED",
-            "verificationToken", "TOKEN-" + System.currentTimeMillis()
-        );
+        String email = stringVal(vars, "email");
+        if (email == null || !email.contains("@")) {
+            client.newThrowErrorCommand(job.getKey())
+                .errorCode("EMAIL_VERIFICATION_FAILED")
+                .errorMessage("Format email tidak valid atau kosong")
+                .send()
+                .join();
+            return;
+        }
+        client.newCompleteCommand(job.getKey())
+            .variables(Map.of(
+                "emailVerificationStatus", "VERIFIED",
+                "verificationToken", "TOKEN-" + System.currentTimeMillis()
+            ))
+            .send()
+            .join();
     }
 
-    @JobWorker(type = "Periksa_Informasi_Akun")
-    public Map<String, Object> handleAccountInformationCheck(final ActivatedJob job) {
+    @JobWorker(type = "Periksa_Informasi_Akun", autoComplete = false)
+    public void handleAccountInformationCheck(final JobClient client, final ActivatedJob job) {
         LOG.info("Memeriksa informasi akun (job={})", job.getKey());
         Map<String, Object> vars = job.getVariablesAsMap();
-        boolean accountValid = vars != null && vars.get("email") != null && !vars.get("email").toString().isBlank();
-        Map<String, Object> result = new HashMap<>();
-        result.put("accountValidationStatus", accountValid ? "VALID" : "INVALID");
-        result.put("validationErrorMessage", accountValid ? "" : "Informasi akun tidak valid");
-        return result;
+        String email = stringVal(vars, "email");
+        if (email == null || !email.contains("@")) {
+            client.newThrowErrorCommand(job.getKey())
+                .errorCode("ACCOUNT_VALIDATION_FAILED")
+                .errorMessage("Informasi akun tidak valid")
+                .send()
+                .join();
+            return;
+        }
+        client.newCompleteCommand(job.getKey())
+            .variables(Map.of(
+                "accountValidationStatus", "VALID",
+                "validationErrorMessage", ""
+            ))
+            .send()
+            .join();
     }
 
     @JobWorker(type = "Redirect_Setelah_Pendaftaran")
@@ -107,6 +130,20 @@ public class RegistrationWorker {
         String status = vars != null && vars.containsKey("verifikasiData") ? "VERIFIKASI_PENDAFTARAN" : "PROSES";
         Long id = upsertPendaftaran(vars, status);
         return Map.of("pendaftaranId", id);
+    }
+
+    @JobWorker(type = "send-payment-rejection-notification")
+    public Map<String, Object> handlePaymentRejectionNotification(final ActivatedJob job) {
+        LOG.info("Mengirim notifikasi penolakan pembayaran ke mahasiswa (job={})", job.getKey());
+        Long id = upsertPendaftaran(job.getVariablesAsMap(), "PEMBAYARAN_DITOLAK");
+        return Map.of("pendaftaranId", id, "paymentNotificationSent", true);
+    }
+
+    @JobWorker(type = "send-status-notification")
+    public Map<String, Object> handleStatusNotification(final ActivatedJob job) {
+        LOG.info("Mengirim notifikasi status akhir pendaftaran (job={})", job.getKey());
+        Long id = upsertPendaftaran(job.getVariablesAsMap(), "SELESAI");
+        return Map.of("pendaftaranId", id, "finalNotificationSent", true);
     }
 
     private Long upsertPendaftaran(Map<String, Object> vars, String status) {
