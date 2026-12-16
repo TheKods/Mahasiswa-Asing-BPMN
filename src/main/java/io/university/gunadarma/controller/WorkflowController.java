@@ -52,6 +52,11 @@ public class WorkflowController {
         return "workflow";
     }
 
+    @GetMapping("/workflow/start")
+    public String startProcessGetFallback() {
+        return "redirect:/workflow";
+    }
+
     @PostMapping("/workflow/start")
     public String startProcess(
             @RequestParam(required = false) String fullName,
