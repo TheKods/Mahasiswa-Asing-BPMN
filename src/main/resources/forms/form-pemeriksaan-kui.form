@@ -1,7 +1,7 @@
 {
   "components": [
     {
-      "text": "# Verifikasi Dokumen Calon Mahasiswa Internasional (KUI)",
+      "text": "# Verifikasi Dokumen Calon Mahasiswa Internasional (KUI)\n\n### Data Calon Mahasiswa\n- **Nama Lengkap:** {{ fullName }}\n- **Email:** {{ email }}\n- **Kewarganegaraan:** {{ nationality }}\n- **Tanggal Lahir:** {{ dateOfBirth }}\n- **Program Studi:** {{ interestedProgram }}\n- **Nomor Paspor:** {{ textfield_rg6ebb }} (Terbit: {{ textfield_oww6n9 }} / Berakhir: {{ textfield_7kylaz }})",
       "label": "Verifikasi Dokumen Calon Mahasiswa Internasional (KUI)",
       "type": "text",
       "id": "header",
@@ -110,13 +110,13 @@
       }
     },
     {
-      "label": "Document preview",
+      "label": "Preview Semua Dokumen yang Diunggah Mahasiswa",
       "type": "documentPreview",
       "layout": {
         "row": "Row_0weljz2"
       },
       "id": "Field_preview",
-      "dataSource": "=selectedDocumentId"
+      "dataSource": "=allStudentDocuments"
     }
   ],
   "executionPlatform": "Camunda Cloud",

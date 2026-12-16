@@ -1,7 +1,7 @@
 {
   "components": [
     {
-      "text": "# Verifikasi Pembayaran",
+      "text": "# Verifikasi Pembayaran\n\n### Informasi Tagihan & Mahasiswa\n- **Nama:** {{ fullName }} ({{ email }})\n- **No. Dokumen Pembayaran:** {{ paymentDocumentNumber }}\n- **Virtual Account:** {{ virtualAccountNumber }}\n- **Nominal:** Rp {{ paymentAmount }}",
       "label": "Verifikasi Data Pembayaran",
       "type": "text",
       "id": "header",
@@ -26,14 +26,14 @@
       }
     },
     {
-      "label": "Document preview",
+      "label": "Preview Bukti Pembayaran yang Diunggah",
       "type": "documentPreview",
       "layout": {
         "row": "Row_1gzkmhw",
         "columns": null
       },
       "id": "Field_1qm0g96",
-      "dataSource": "=selectedPaymentId"
+      "dataSource": "=filepicker_8tyk5a"
     },
     {
       "label": "verifikasi Pembayaran",

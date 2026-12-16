@@ -112,8 +112,10 @@ public class RegistrationWorker {
 
     @JobWorker(type = "Pengecekan_akun_admin_KUI")
     public Map<String, Object> handleCheckKuiAdminAccount(final ActivatedJob job) {
-        LOG.info("Memeriksa akun admin KUI (job={})", job.getKey());
-        return Map.of("kuiAdminAuthenticated", true);
+        LOG.info("Memeriksa akun admin KUI & menyiapkan dokumen mahasiswa (job={})", job.getKey());
+        Map<String, Object> result = new HashMap<>(collectStudentDocuments(job.getVariablesAsMap()));
+        result.put("kuiAdminAuthenticated", true);
+        return result;
     }
 
     @JobWorker(type = "Data_dikirim_ke_database")
@@ -129,7 +131,9 @@ public class RegistrationWorker {
         Map<String, Object> vars = job.getVariablesAsMap();
         String status = vars != null && vars.containsKey("verifikasiData") ? "VERIFIKASI_PENDAFTARAN" : "PROSES";
         Long id = upsertPendaftaran(vars, status);
-        return Map.of("pendaftaranId", id);
+        Map<String, Object> result = new HashMap<>(collectStudentDocuments(vars));
+        result.put("pendaftaranId", id);
+        return result;
     }
 
     @JobWorker(type = "send-payment-rejection-notification")
@@ -144,6 +148,52 @@ public class RegistrationWorker {
         LOG.info("Mengirim notifikasi status akhir pendaftaran (job={})", job.getKey());
         Long id = upsertPendaftaran(job.getVariablesAsMap(), "SELESAI");
         return Map.of("pendaftaranId", id, "finalNotificationSent", true);
+    }
+
+    private Map<String, Object> collectStudentDocuments(Map<String, Object> vars) {
+        java.util.List<Object> allDocs = new java.util.ArrayList<>();
+        java.util.List<Map<String, Object>> availableDocs = new java.util.ArrayList<>();
+        if (vars != null) {
+            Map<String, String> docFields = new java.util.LinkedHashMap<>();
+            docFields.put("filepicker_e0gcg", "Paspor");
+            docFields.put("filepicker_wlit3e", "Visa");
+            docFields.put("filepicker_fhtaa", "KTP Orang Asing");
+            docFields.put("filepicker_p4e43w", "Surat Lapor Kelurahan");
+            docFields.put("filepicker_91t23", "STM/SKLT Kepolisian");
+
+            for (Map.Entry<String, String> entry : docFields.entrySet()) {
+                Object val = vars.get(entry.getKey());
+                if (val instanceof java.util.List<?> list) {
+                    for (Object item : list) {
+                        if (item != null) {
+                            allDocs.add(item);
+                            String fileName = extractFileName(item, entry.getValue());
+                            availableDocs.add(Map.of("label", entry.getValue() + " — " + fileName, "value", fileName));
+                        }
+                    }
+                } else if (val != null) {
+                    allDocs.add(val);
+                    availableDocs.add(Map.of("label", entry.getValue(), "value", entry.getKey()));
+                }
+            }
+        }
+        Map<String, Object> out = new HashMap<>();
+        out.put("allStudentDocuments", allDocs);
+        out.put("availableDocuments", availableDocs);
+        return out;
+    }
+
+    private String extractFileName(Object docObj, String fallback) {
+        if (docObj instanceof Map<?, ?> map) {
+            Object meta = map.get("metadata");
+            if (meta instanceof Map<?, ?> metaMap && metaMap.get("fileName") != null) {
+                return metaMap.get("fileName").toString();
+            }
+            if (map.get("documentId") != null) {
+                return map.get("documentId").toString();
+            }
+        }
+        return fallback;
     }
 
     private Long upsertPendaftaran(Map<String, Object> vars, String status) {

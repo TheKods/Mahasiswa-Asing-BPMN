@@ -1,7 +1,7 @@
 {
   "components": [
     {
-      "text": "# Cek Data Calon mahasiswa",
+      "text": "# Cek Data Calon Mahasiswa (Bagian Pendaftaran)\n\n### Ringkasan Data & Hasil KUI\n- **Nama Lengkap:** {{ fullName }}\n- **Email:** {{ email }}\n- **Kewarganegaraan:** {{ nationality }}\n- **Program Studi:** {{ interestedProgram }}\n- **Nomor Paspor:** {{ textfield_rg6ebb }}\n- **Status KUI:** {{ select_jteel }} | **Catatan KUI:** {{ textarea_qvje4 }}",
       "label": "Verifikasi Data Pendaftaran",
       "type": "text",
       "id": "header",
@@ -52,14 +52,14 @@
       }
     },
     {
-      "label": "Document preview",
+      "label": "Preview Semua Dokumen Mahasiswa",
       "type": "documentPreview",
       "layout": {
         "row": "Row_07zv0db",
         "columns": null
       },
       "id": "Field_0w6ulje",
-      "dataSource": "=selectedDocumentId"
+      "dataSource": "=allStudentDocuments"
     },
     {
       "label": "Validasi Dokumen",
