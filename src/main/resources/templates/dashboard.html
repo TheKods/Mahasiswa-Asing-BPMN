@@ -306,7 +306,7 @@
 
       function exportCsv() {
         if (!latestData || !latestData.recent || !latestData.recent.length) return;
-        const rows = [['Nama', 'Email', 'Negara', 'Status', 'Tanggal']];
+        const rows = [ ['Nama', 'Email', 'Negara', 'Status', 'Tanggal'] ];
         latestData.recent.forEach((p) => rows.push([p.nama, p.email, p.negara, p.status, p.tanggalDaftar]));
         const csv = rows.map((r) => r.map((v) => '"' + String(v || '').replace(/"/g, '""') + '"').join(',')).join('\n');
         const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
