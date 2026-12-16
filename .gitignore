@@ -94,6 +94,7 @@ Temporary Items
 application-local.yml
 application-dev.yml
 secrets.properties
+connector-secrets.txt
 config/local.properties
 
 # Development and runtime files
