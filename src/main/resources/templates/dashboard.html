@@ -1,160 +1,339 @@
 <!DOCTYPE html>
-<html
-  xmlns:th="http://www.thymeleaf.org"
-  xmlns:sec="http://www.thymeleaf.org/thymeleaf-extras-springsecurity6"
->
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
   <head>
     <meta charset="UTF-8" />
-    <title>Dashboard - Pendaftaran Mahasiswa Asing</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Analytics Dashboard — Pendaftaran Mahasiswa Asing Gunadarma</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+      body { font-family: 'Inter', system-ui, sans-serif; }
+    </style>
   </head>
-  <body class="bg-gray-100">
-    <div class="container mx-auto px-4 py-8">
-      <div class="bg-white shadow-md rounded-lg p-6">
-        <div class="flex justify-between items-center mb-6">
-          <h1 class="text-3xl font-bold text-gray-800">Dashboard</h1>
-          <a
-            href="/logout"
-            class="px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600 transition"
-          >
-            Logout
-          </a>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div class="bg-blue-100 p-4 rounded-lg">
-            <h2 class="text-xl font-semibold mb-4">Informasi Pengguna</h2>
-            <p>
-              <strong>Nama:</strong>
-              <span th:text="${name}">Nama Pengguna</span>
-            </p>
-            <p>
-              <strong>Email:</strong>
-              <span th:text="${email}">email@example.com</span>
-            </p>
-            <p>
-              <strong>Provider:</strong>
-              <span th:text="${provider}">Google</span>
+  <body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+    <!-- Executive Header -->
+    <header class="bg-gradient-to-r from-slate-900 via-indigo-950 to-violet-950 text-white shadow-lg">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div class="space-y-1.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">
+                Universitas Gunadarma &bull; Executive Analytics
+              </span>
+              <span id="camundaBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700">
+                <span id="camundaDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                <span id="camundaLabel">Memeriksa Camunda 8.10...</span>
+              </span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+              Analytics Pendaftaran Mahasiswa Asing
+            </h1>
+            <p class="text-sm text-indigo-200/80">
+              Sesi aktif: <span class="font-semibold text-white" th:text="${name}">Admin Admissions</span>
+              (<span th:text="${email}">admissions@gunadarma.ac.id</span> &bull; <span th:text="${provider}">Portal Demo</span>)
             </p>
           </div>
 
-          <div class="bg-green-100 p-4 rounded-lg">
-            <h2 class="text-xl font-semibold mb-4">Aksi Tersedia</h2>
-            <ul class="space-y-2">
-              <li>
-                <a href="/pendaftaran" class="text-green-800 hover:underline">
-                  Mulai Pendaftaran
-                </a>
-              </li>
-              <li>
-                <a href="/status" class="text-green-800 hover:underline">
-                  Cek Status Pendaftaran
-                </a>
-              </li>
-            </ul>
-          </div>
-        </div>
-
-        <div class="mt-8 grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div class="bg-white p-4 rounded-lg shadow">
-            <h3 class="text-lg font-semibold mb-2">Total Pendaftaran</h3>
-            <div id="totalPendaftaran" class="text-3xl font-bold">0</div>
-          </div>
-          <div class="bg-white p-4 rounded-lg shadow lg:col-span-2">
-            <h3 class="text-lg font-semibold mb-2">Pendaftaran per Bulan</h3>
-            <canvas id="perMonthChart" height="120"></canvas>
-          </div>
-          <div class="bg-white p-4 rounded-lg shadow lg:col-span-2">
-            <h3 class="text-lg font-semibold mb-2">Distribusi Status</h3>
-            <canvas id="statusChart" height="120"></canvas>
-          </div>
-          <div class="bg-white p-4 rounded-lg shadow">
-            <h3 class="text-lg font-semibold mb-2">Negara Asal (Top)</h3>
-            <canvas id="countryChart" height="120"></canvas>
+          <div class="flex flex-wrap items-center gap-2">
+            <a href="/workflow" class="px-3.5 py-2 rounded-lg text-sm font-semibold bg-indigo-500 hover:bg-indigo-400 text-white shadow transition">
+              &larr; Portal Workflow
+            </a>
+            <a th:href="${tasklistUrl}" target="_blank" rel="noopener" class="px-3.5 py-2 rounded-lg text-sm font-medium bg-white/10 hover:bg-white/20 border border-white/15 transition">
+              Tasklist &#8599;
+            </a>
+            <a th:href="${operateUrl}" target="_blank" rel="noopener" class="px-3.5 py-2 rounded-lg text-sm font-medium bg-white/10 hover:bg-white/20 border border-white/15 transition">
+              Operate &#8599;
+            </a>
+            <button type="button" onclick="loadStats()" class="px-3.5 py-2 rounded-lg text-sm font-medium bg-white/10 hover:bg-white/20 border border-white/15 transition">
+              Refresh
+            </button>
+            <button type="button" onclick="exportCsv()" class="px-3.5 py-2 rounded-lg text-sm font-medium bg-emerald-500/90 hover:bg-emerald-400 text-white transition">
+              Export CSV
+            </button>
           </div>
         </div>
       </div>
-    </div>
+    </header>
 
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <!-- KPI Row -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Pendaftar</span>
+            <span class="text-xs font-semibold text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">Live DB</span>
+          </div>
+          <div id="kpiTotal" class="mt-2 text-3xl font-extrabold text-slate-900">0</div>
+          <p class="mt-1 text-xs text-slate-500">Seluruh registrasi tercatat</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Sedang Diproses</span>
+            <span class="text-xs font-semibold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">Aktif</span>
+          </div>
+          <div id="kpiActive" class="mt-2 text-3xl font-extrabold text-blue-600">0</div>
+          <p class="mt-1 text-xs text-slate-500">Revisi bayar: <strong id="kpiRejected" class="text-rose-600">0</strong></p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Tingkat Selesai</span>
+            <span class="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">SLA</span>
+          </div>
+          <div id="kpiRate" class="mt-2 text-3xl font-extrabold text-emerald-600">0%</div>
+          <p class="mt-1 text-xs text-slate-500"><strong id="kpiCompleted">0</strong> mahasiswa selesai diterima</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Negara Asal</span>
+            <span class="text-xs font-semibold text-violet-600 bg-violet-50 px-2 py-0.5 rounded-full">Global</span>
+          </div>
+          <div id="kpiCountries" class="mt-2 text-3xl font-extrabold text-violet-600">0</div>
+          <p class="mt-1 text-xs text-slate-500">Negara unik pendaftar</p>
+        </div>
+      </section>
+
+      <!-- Charts Row 1 -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm lg:col-span-2">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-800">Tren Pendaftaran per Bulan</h2>
+              <p class="text-xs text-slate-500">Volume pendaftaran mahasiswa asing berdasarkan tanggal registrasi</p>
+            </div>
+            <span id="lastUpdated" class="text-xs text-slate-400 font-mono"></span>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="perMonthChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+          <div class="mb-4">
+            <h2 class="text-base font-bold text-slate-800">Distribusi Status BPMN</h2>
+            <p class="text-xs text-slate-500">Proporsi tahap proses saat ini</p>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="statusChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Charts Row 2 + Recent Activity -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+          <div class="mb-4">
+            <h2 class="text-base font-bold text-slate-800">Top Negara Asal</h2>
+            <p class="text-xs text-slate-500">10 negara dengan pendaftar terbanyak</p>
+          </div>
+          <div class="relative h-72 w-full">
+            <canvas id="countryChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm lg:col-span-2 flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-bold text-slate-800">Aktivitas Pendaftaran Terbaru</h2>
+              <p class="text-xs text-slate-500">Sinkron real-time dari Camunda 8.10 Workers &amp; PostgreSQL</p>
+            </div>
+            <a href="/workflow" class="text-xs font-semibold text-indigo-600 hover:underline">Kelola di Workflow &rarr;</a>
+          </div>
+          <div class="overflow-x-auto flex-1">
+            <table class="min-w-full divide-y divide-slate-200 text-sm">
+              <thead>
+                <tr class="text-left text-xs font-semibold uppercase tracking-wider text-slate-500 bg-slate-50">
+                  <th class="px-3 py-2.5 rounded-l-lg">Mahasiswa</th>
+                  <th class="px-3 py-2.5">Negara</th>
+                  <th class="px-3 py-2.5">Status</th>
+                  <th class="px-3 py-2.5 rounded-r-lg text-right">Tanggal</th>
+                </tr>
+              </thead>
+              <tbody id="recentBody" class="divide-y divide-slate-100">
+                <tr>
+                  <td colspan="4" class="px-3 py-8 text-center text-xs text-slate-400">Memuat data...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
     <script>
-      async function loadStats() {
-        try {
-          const res = await fetch("/api/dashboard/stats", {
-            headers: { Accept: "application/json" },
-          });
-          const data = await res.json();
+      let charts = {};
+      let latestData = null;
 
-          document.getElementById("totalPendaftaran").textContent =
-            data.total ?? 0;
-
-          // Per Month Chart
-          const months = Object.keys(data.perMonth || {}).sort();
-          const monthValues = months.map((k) => data.perMonth[k]);
-          new Chart(document.getElementById("perMonthChart"), {
-            type: "bar",
-            data: {
-              labels: months,
-              datasets: [
-                {
-                  label: "Pendaftaran",
-                  data: monthValues,
-                  backgroundColor: "rgba(59, 130, 246, 0.6)",
-                },
-              ],
-            },
-            options: { responsive: true, maintainAspectRatio: false },
-          });
-
-          // Status Chart
-          const statusLabels = Object.keys(data.byStatus || {});
-          const statusValues = statusLabels.map((k) => data.byStatus[k]);
-          new Chart(document.getElementById("statusChart"), {
-            type: "pie",
-            data: {
-              labels: statusLabels,
-              datasets: [
-                {
-                  data: statusValues,
-                  backgroundColor: ["#34D399", "#60A5FA", "#F87171", "#FBBF24"],
-                },
-              ],
-            },
-            options: { responsive: true, maintainAspectRatio: false },
-          });
-
-          // Country Chart (top 10)
-          const countryEntries = Object.entries(data.countries || {})
-            .sort((a, b) => b[1] - a[1])
-            .slice(0, 10);
-          const countryLabels = countryEntries.map((e) => e[0]);
-          const countryValues = countryEntries.map((e) => e[1]);
-          new Chart(document.getElementById("countryChart"), {
-            type: "bar",
-            data: {
-              labels: countryLabels,
-              datasets: [
-                {
-                  label: "Jumlah",
-                  data: countryValues,
-                  backgroundColor: "rgba(16, 185, 129, 0.6)",
-                },
-              ],
-            },
-            options: {
-              indexAxis: "y",
-              responsive: true,
-              maintainAspectRatio: false,
-            },
-          });
-        } catch (e) {
-          console.error("Gagal memuat statistik", e);
+      function destroyChart(key) {
+        if (charts[key]) {
+          charts[key].destroy();
+          charts[key] = null;
         }
       }
+
+      function badgeClass(status) {
+        if (status === 'SELESAI') return 'bg-emerald-100 text-emerald-800';
+        if (status === 'PEMBAYARAN_DITOLAK') return 'bg-rose-100 text-rose-800';
+        if (status === 'VERIFIKASI_PENDAFTARAN') return 'bg-indigo-100 text-indigo-800';
+        return 'bg-blue-100 text-blue-800';
+      }
+
+      async function loadStats() {
+        try {
+          const res = await fetch('/api/dashboard/stats', { headers: { Accept: 'application/json' } });
+          const data = await res.json();
+          latestData = data;
+
+          document.getElementById('kpiTotal').textContent = data.total ?? 0;
+          document.getElementById('kpiActive').textContent = data.active ?? 0;
+          document.getElementById('kpiRejected').textContent = data.rejected ?? 0;
+          document.getElementById('kpiCompleted').textContent = data.completed ?? 0;
+          document.getElementById('kpiRate').textContent = (data.completionRate ?? 0) + '%';
+          document.getElementById('kpiCountries').textContent = data.uniqueCountries ?? 0;
+          document.getElementById('lastUpdated').textContent = 'Update: ' + new Date().toLocaleTimeString('id-ID');
+
+          // 1. Per Month Chart
+          destroyChart('perMonth');
+          const months = Object.keys(data.perMonth || {}).sort();
+          const monthValues = months.map((k) => data.perMonth[k]);
+          charts.perMonth = new Chart(document.getElementById('perMonthChart'), {
+            type: 'bar',
+            data: {
+              labels: months.length ? months : ['Belum ada data'],
+              datasets: [{
+                label: 'Jumlah Pendaftar',
+                data: monthValues.length ? monthValues : [0],
+                backgroundColor: 'rgba(79, 70, 229, 0.85)',
+                borderRadius: 8,
+                maxBarThickness: 48
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false } },
+              scales: {
+                y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#f1f5f9' } },
+                x: { grid: { display: false } }
+              }
+            }
+          });
+
+          // 2. Status Doughnut Chart
+          destroyChart('status');
+          const statusLabels = Object.keys(data.byStatus || {});
+          const statusValues = statusLabels.map((k) => data.byStatus[k]);
+          charts.status = new Chart(document.getElementById('statusChart'), {
+            type: 'doughnut',
+            data: {
+              labels: statusLabels.length ? statusLabels : ['Kosong'],
+              datasets: [{
+                data: statusValues.length ? statusValues : [1],
+                backgroundColor: ['#4F46E5', '#10B981', '#F59E0B', '#EF4444', '#0EA5E9'],
+                borderWidth: 2,
+                borderColor: '#ffffff'
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: '64%',
+              plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, boxWidth: 8, font: { size: 11 } } } }
+            }
+          });
+
+          // 3. Countries Horizontal Bar
+          destroyChart('country');
+          const countryEntries = Object.entries(data.countries || {}).sort((a, b) => b[1] - a[1]).slice(0, 10);
+          charts.country = new Chart(document.getElementById('countryChart'), {
+            type: 'bar',
+            data: {
+              labels: countryEntries.length ? countryEntries.map((e) => e[0]) : ['Belum ada data'],
+              datasets: [{
+                label: 'Pendaftar',
+                data: countryEntries.length ? countryEntries.map((e) => e[1]) : [0],
+                backgroundColor: 'rgba(16, 185, 129, 0.85)',
+                borderRadius: 6,
+                maxBarThickness: 28
+              }]
+            },
+            options: {
+              indexAxis: 'y',
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { display: false } },
+              scales: {
+                x: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#f1f5f9' } },
+                y: { grid: { display: false } }
+              }
+            }
+          });
+
+          // 4. Recent Activity Table
+          const tbody = document.getElementById('recentBody');
+          const recent = data.recent || [];
+          if (!recent.length) {
+            tbody.innerHTML = '<tr><td colspan="4" class="px-3 py-8 text-center text-xs text-slate-400">Belum ada pendaftaran tercatat.</td></tr>';
+          } else {
+            tbody.innerHTML = recent.map((p) => `
+              <tr class="hover:bg-slate-50 transition">
+                <td class="px-3 py-2.5">
+                  <div class="font-semibold text-slate-900">${escapeHtml(p.nama || '-')}</div>
+                  <div class="text-xs text-slate-500">${escapeHtml(p.email || '-')}</div>
+                </td>
+                <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-xs font-semibold">${escapeHtml(p.negara || '-')}</span></td>
+                <td class="px-3 py-2.5"><span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${badgeClass(p.status)}">${escapeHtml(p.status || '-')}</span></td>
+                <td class="px-3 py-2.5 text-right text-xs font-mono text-slate-500">${escapeHtml(p.tanggalDaftar || '-')}</td>
+              </tr>
+            `).join('');
+          }
+        } catch (e) {
+          console.error('Gagal memuat statistik', e);
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+      }
+
+      function exportCsv() {
+        if (!latestData || !latestData.recent || !latestData.recent.length) return;
+        const rows = [['Nama', 'Email', 'Negara', 'Status', 'Tanggal']];
+        latestData.recent.forEach((p) => rows.push([p.nama, p.email, p.negara, p.status, p.tanggalDaftar]));
+        const csv = rows.map((r) => r.map((v) => '"' + String(v || '').replace(/"/g, '""') + '"').join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'pendaftaran-mahasiswa-asing.csv';
+        a.click();
+      }
+
+      async function checkCamunda() {
+        try {
+          const res = await fetch('/api/workflow/status');
+          const s = await res.json();
+          const dot = document.getElementById('camundaDot');
+          const lbl = document.getElementById('camundaLabel');
+          if (s.online) {
+            dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+            lbl.textContent = 'Camunda ' + (s.gatewayVersion || '8.10') + ' Online';
+          } else {
+            dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+            lbl.textContent = 'Camunda Offline';
+          }
+        } catch (e) {}
+      }
+
       loadStats();
+      checkCamunda();
     </script>
   </body>
 </html>

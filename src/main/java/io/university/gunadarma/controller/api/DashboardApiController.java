@@ -26,12 +26,21 @@ public class DashboardApiController {
 	@GetMapping("/stats")
 	public Map<String, Object> getStats() {
 		List<Pendaftaran> all = pendaftaranRepository.findAll();
+		long total = all.size();
+		long completed = all.stream().filter(p -> "SELESAI".equalsIgnoreCase(p.getStatus())).count();
+		long rejected = all.stream().filter(p -> "PEMBAYARAN_DITOLAK".equalsIgnoreCase(p.getStatus())).count();
+		long active = total - completed;
+		double completionRate = total > 0 ? Math.round((completed * 1000.0) / total) / 10.0 : 0.0;
 
 		Map<String, Object> result = new HashMap<>();
-		result.put("total", all.size());
+		result.put("total", total);
+		result.put("completed", completed);
+		result.put("active", active);
+		result.put("rejected", rejected);
+		result.put("completionRate", completionRate);
 
 		Map<String, Long> byStatus = all.stream()
-			.collect(Collectors.groupingBy(Pendaftaran::getStatus, Collectors.counting()));
+			.collect(Collectors.groupingBy(p -> p.getStatus() != null ? p.getStatus() : "UNKNOWN", Collectors.counting()));
 		result.put("byStatus", byStatus);
 
 		DateTimeFormatter ym = DateTimeFormatter.ofPattern("yyyy-MM");
@@ -44,7 +53,22 @@ public class DashboardApiController {
 			.filter(p -> p.getNegara() != null && !p.getNegara().isBlank())
 			.collect(Collectors.groupingBy(p -> p.getNegara().toUpperCase(Locale.ROOT), Collectors.counting()));
 		result.put("countries", countries);
+		result.put("uniqueCountries", countries.size());
+
+		List<Map<String, Object>> recent = pendaftaranRepository.findTop10ByOrderByTanggalDaftarDesc().stream()
+			.limit(6)
+			.map(p -> {
+				Map<String, Object> item = new HashMap<>();
+				item.put("nama", p.getNama());
+				item.put("email", p.getEmail());
+				item.put("negara", p.getNegara());
+				item.put("status", p.getStatus());
+				item.put("tanggalDaftar", p.getTanggalDaftar() != null ? p.getTanggalDaftar().toString() : "-");
+				return item;
+			})
+			.toList();
+		result.put("recent", recent);
 
 		return result;
 	}
-} 
+}
