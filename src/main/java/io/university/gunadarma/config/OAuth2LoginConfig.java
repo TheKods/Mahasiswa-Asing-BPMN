@@ -28,8 +28,8 @@ public class OAuth2LoginConfig {
                 ))
             )
             .authorizeHttpRequests(authz -> authz
-                // shortcut: /workflow/**, /api/workflow/** and /h2-console/** are open for local/demo testing without OAuth2; lock down before production
-                .requestMatchers("/", "/error", "/webjars/**", "/login", "/mfa", "/workflow/**", "/api/workflow/**", "/pendaftaran", "/status", "/h2-console/**", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                // shortcut: /workflow/**, /dashboard, /api/** and /h2-console/** are open for local/demo testing without OAuth2; lock down before production
+                .requestMatchers("/", "/error", "/webjars/**", "/login", "/mfa", "/workflow/**", "/dashboard", "/api/workflow/**", "/api/dashboard/**", "/pendaftaran", "/status", "/h2-console/**", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                 .anyRequest().authenticated()
             )
             .oauth2Login(oauth2 -> oauth2
