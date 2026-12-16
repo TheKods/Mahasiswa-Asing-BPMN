@@ -52,19 +52,19 @@
     <bpmn:sequenceFlow id="Flow_0yavm1j" sourceRef="Gateway_0hjwceg" targetRef="Gateway_0l10qrl" />
     <bpmn:sequenceFlow id="Flow_04rhgln" name="Unggah Ulang Bukti Bayar" sourceRef="Activity_1fsvsgx" targetRef="Activity_0z8nt52" />
     <bpmn:sequenceFlow id="Flow_19qalia" name="Pembayaran Ditolak" sourceRef="Gateway_1vndtu8" targetRef="Activity_1fsvsgx">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=verifikasiPembayaran = "false" or verifikasiPembayaran = false</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=string(verifikasiPembayaran) = "false"</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_0tueoz7" name="Pembayaran Diterima" sourceRef="Gateway_1vndtu8" targetRef="Gateway_0hjwceg">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=verifikasiPembayaran = "true" or verifikasiPembayaran = true</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=string(verifikasiPembayaran) = "true"</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_0j5bzfv" sourceRef="Activity_18l77qj" targetRef="Gateway_1vndtu8" />
     <bpmn:sequenceFlow id="Flow_1sepqq8" sourceRef="Activity_0z8nt52" targetRef="Activity_18l77qj" />
     <bpmn:sequenceFlow id="Flow_1ll45n1" sourceRef="Activity_0bn4det" targetRef="Activity_0z8nt52" />
     <bpmn:sequenceFlow id="Flow_1nhk41m" name="Mahasiswa Reguler" sourceRef="Gateway_1dmwm3k" targetRef="Activity_0bn4det">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=verifikasiData = "false" or verifikasiData = false</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=string(verifikasiData) = "false"</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_1l6vvux" name="Mahasiswa Beasiswa" sourceRef="Gateway_1dmwm3k" targetRef="Gateway_0l10qrl">
-      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=verifikasiData = "true" or verifikasiData = true</bpmn:conditionExpression>
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=string(verifikasiData) = "true"</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_00gir5k" sourceRef="Activity_0cavt9u" targetRef="Gateway_1dmwm3k" />
     <bpmn:sequenceFlow id="Flow_07b5tyn" sourceRef="Activity_12s065a" targetRef="Activity_0cavt9u" />
