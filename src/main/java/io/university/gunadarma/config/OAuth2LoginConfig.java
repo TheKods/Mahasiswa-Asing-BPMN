@@ -13,12 +13,17 @@ public class OAuth2LoginConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http
             .cors(cors -> {})
-            .csrf(csrf -> csrf.csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse()))
+            .csrf(csrf -> csrf
+                .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
+                .ignoringRequestMatchers("/h2-console/**")
+            )
             .headers(headers -> headers
-                .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'"))
+                .frameOptions(frame -> frame.sameOrigin())
+                .contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self' https://cdn.jsdelivr.net; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net"))
             )
             .authorizeHttpRequests(authz -> authz
-                .requestMatchers("/", "/error", "/webjars/**", "/login", "/mfa", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                // shortcut: /workflow/** and /h2-console/** are open for local testing without OAuth2; lock down before production
+                .requestMatchers("/", "/error", "/webjars/**", "/login", "/mfa", "/workflow/**", "/pendaftaran", "/status", "/h2-console/**", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
                 .anyRequest().authenticated()
             )
             .oauth2Login(oauth2 -> oauth2

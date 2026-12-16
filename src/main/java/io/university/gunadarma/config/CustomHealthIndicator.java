@@ -1,5 +1,6 @@
 package io.university.gunadarma.config;
 
+import io.camunda.client.CamundaClient;
 import org.springframework.boot.actuate.health.Health;
 import org.springframework.boot.actuate.health.HealthIndicator;
 import org.springframework.stereotype.Component;
@@ -10,32 +11,34 @@ import java.util.Map;
 @Component
 public class CustomHealthIndicator implements HealthIndicator {
 
+    private final CamundaClient camundaClient;
+
+    public CustomHealthIndicator(CamundaClient camundaClient) {
+        this.camundaClient = camundaClient;
+    }
+
     @Override
     public Health health() {
-        // Contoh pemeriksaan kondisi sistem
         boolean isHealthy = checkSystemHealth();
         
         if (isHealthy) {
             return Health.up()
                 .withDetail("system_status", "All systems operational")
                 .withDetail("database_connection", "Healthy")
-                .withDetail("camunda_workflow", "Running")
+                .withDetail("camunda_engine", "Camunda 8.10 Connected")
                 .build();
         } else {
             return Health.down()
                 .withDetail("system_status", "Degraded performance")
-                .withDetail("error", "One or more critical services are not responding")
+                .withDetail("error", "Camunda 8.10 cluster is not responding")
                 .build();
         }
     }
 
     private boolean checkSystemHealth() {
-        // Implementasi pengecekan kesehatan sistem
         try {
-            // Contoh: Periksa koneksi database
-            // Periksa koneksi Camunda
-            // Periksa resource system
-            return true;
+            var topology = camundaClient.newTopologyRequest().send().join();
+            return topology != null && !topology.getBrokers().isEmpty();
         } catch (Exception e) {
             return false;
         }

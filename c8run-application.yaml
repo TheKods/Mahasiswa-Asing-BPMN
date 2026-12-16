@@ -1,0 +1,20 @@
+# Konfigurasi Camunda 8.10 Run (C8Run) — 100% Lokal TANPA Docker & TANPA Elasticsearch
+# Jalankan: c8run.exe start --config c8run-application.yaml
+server:
+  port: 8088
+
+camunda:
+  data:
+    secondary-storage:
+      type: rdbms
+      # Default C8Run menggunakan embedded H2. Untuk PostgreSQL, aktifkan blok rdbms di bawah:
+      # rdbms:
+      #   url: jdbc:postgresql://localhost:5432/mahasiswa_asing_db
+      #   username: mahasiswa_user
+      #   password: rahasia_database
+
+  security:
+    authentication:
+      unprotected-api: true
+    authorizations:
+      enabled: false

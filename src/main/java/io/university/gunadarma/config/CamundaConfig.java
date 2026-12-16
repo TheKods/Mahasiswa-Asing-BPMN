@@ -1,6 +1,6 @@
 package io.university.gunadarma.config;
 
-import io.camunda.zeebe.spring.client.annotation.Deployment;
+import io.camunda.client.annotation.Deployment;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
@@ -8,6 +8,5 @@ import org.springframework.context.annotation.Configuration;
     "classpath*:/bpmn/*.bpmn",
     "classpath*:/forms/*.form"
 })
-public class ZeebeConfig {
-    // Simplified configuration focusing on BPMN and form deployment
-} 
+public class CamundaConfig {
+}

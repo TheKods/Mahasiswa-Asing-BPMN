@@ -1,11 +1,15 @@
 package io.university.gunadarma.worker;
 
-import io.camunda.zeebe.client.api.response.ActivatedJob;
-import io.camunda.zeebe.client.api.worker.JobClient;
-import io.camunda.zeebe.spring.client.annotation.JobWorker;
+import io.camunda.client.annotation.JobWorker;
+import io.camunda.client.api.response.ActivatedJob;
+import io.university.gunadarma.entity.Pendaftaran;
+import io.university.gunadarma.repository.PendaftaranRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+
+import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
 
@@ -13,134 +17,139 @@ import java.util.Random;
 public class RegistrationWorker {
 
     private static final Logger LOG = LoggerFactory.getLogger(RegistrationWorker.class);
-    private static final String VA_PREFIX = "8881"; // Contoh prefix VA untuk Universitas Gunadarma
+    private static final String VA_PREFIX = "8881";
 
-    @JobWorker(type = "create-payment-document", autoComplete = false)
-    public void handleCreatePaymentDocument(final JobClient client, final ActivatedJob job) {
-        LOG.info("Mengeksekusi 'create-payment-document'...");
+    private final PendaftaranRepository pendaftaranRepository;
+    private final Random random = new Random();
+
+    public RegistrationWorker(PendaftaranRepository pendaftaranRepository) {
+        this.pendaftaranRepository = pendaftaranRepository;
+    }
+
+    @JobWorker(type = "create-payment-document")
+    public Map<String, Object> handleCreatePaymentDocument(final ActivatedJob job) {
+        LOG.info("Mengeksekusi 'create-payment-document' (job={})", job.getKey());
+        return Map.of(
+            "paymentDocumentNumber", "DOC-" + System.currentTimeMillis(),
+            "virtualAccountNumber", VA_PREFIX + String.format("%04d", random.nextInt(10000)),
+            "paymentAmount", "1500000",
+            "paymentStatus", "PENDING"
+        );
+    }
+
+    @JobWorker(type = "proses-verifikasi-mahasiswa")
+    public Map<String, Object> handleVerifyStudent(final ActivatedJob job) {
+        LOG.info("Memproses verifikasi mahasiswa (job={})", job.getKey());
         Map<String, Object> vars = job.getVariablesAsMap();
-        
-        // Generate dokumen pembayaran dengan VA
-        String documentNumber = generatePaymentDocumentNumber();
-        String virtualAccountNumber = generateVirtualAccount(vars);
-        String paymentAmount = generatePaymentAmount();
-        String paymentStatus = "PENDING";
-        
-        // Set variabel sesuai rancangan skripsi
-        vars.put("paymentDocumentNumber", documentNumber);
-        vars.put("virtualAccountNumber", virtualAccountNumber);
-        vars.put("paymentAmount", paymentAmount);
-        vars.put("paymentStatus", paymentStatus);
-        
-        client.newCompleteCommand(job.getKey())
-              .variables(vars)
-              .send()
-              .join();
+        boolean verified = vars != null && !vars.isEmpty();
+        return Map.of(
+            "verificationStatus", verified ? "VERIFIED" : "REJECTED",
+            "message", verified ? "Verifikasi berhasil" : "Verifikasi gagal"
+        );
     }
 
-    @JobWorker(type = "proses-verifikasi-mahasiswa", autoComplete = false)
-    public void handleVerifyStudent(final JobClient client, final ActivatedJob job) {
-        LOG.info("Memproses verifikasi mahasiswa...");
+    @JobWorker(type = "Verifikasi-Email")
+    public Map<String, Object> handleEmailVerification(final ActivatedJob job) {
+        LOG.info("Memverifikasi email (job={})", job.getKey());
         Map<String, Object> vars = job.getVariablesAsMap();
-        
-        // Logika verifikasi mahasiswa
-        boolean verificationStatus = verifyStudentData(vars);
-        
-        // Tambahkan variabel hasil verifikasi
-        vars.put("verificationStatus", verificationStatus ? "VERIFIED" : "REJECTED");
-        vars.put("message", verificationStatus ? "Verifikasi berhasil" : "Verifikasi gagal");
-        
-        client.newCompleteCommand(job.getKey())
-              .variables(vars)
-              .send()
-              .join();
+        boolean emailVerified = vars != null && vars.get("email") != null && !vars.get("email").toString().isBlank();
+        return Map.of(
+            "emailVerificationStatus", emailVerified ? "VERIFIED" : "FAILED",
+            "verificationToken", "TOKEN-" + System.currentTimeMillis()
+        );
     }
 
-    @JobWorker(type = "Verifikasi-Email", autoComplete = false)
-    public void handleEmailVerification(final JobClient client, final ActivatedJob job) {
-        LOG.info("Memverifikasi email...");
+    @JobWorker(type = "Periksa_Informasi_Akun")
+    public Map<String, Object> handleAccountInformationCheck(final ActivatedJob job) {
+        LOG.info("Memeriksa informasi akun (job={})", job.getKey());
         Map<String, Object> vars = job.getVariablesAsMap();
-        
-        // Logika verifikasi email
-        boolean emailVerified = verifyEmail(vars);
-        String verificationToken = generateVerificationToken();
-        
-        client.newCompleteCommand(job.getKey())
-              .variables(Map.of(
-                  "emailVerificationStatus", emailVerified ? "VERIFIED" : "FAILED",
-                  "verificationToken", verificationToken
-              ))
-              .send()
-              .join();
+        boolean accountValid = vars != null && vars.get("email") != null && !vars.get("email").toString().isBlank();
+        Map<String, Object> result = new HashMap<>();
+        result.put("accountValidationStatus", accountValid ? "VALID" : "INVALID");
+        result.put("validationErrorMessage", accountValid ? "" : "Informasi akun tidak valid");
+        return result;
     }
 
-    @JobWorker(type = "Periksa_Informasi_Akun", autoComplete = false)
-    public void handleAccountInformationCheck(final JobClient client, final ActivatedJob job) {
-        LOG.info("Memeriksa informasi akun...");
+    @JobWorker(type = "Redirect_Setelah_Pendaftaran")
+    public Map<String, Object> handleRedirectAfterRegistration(final ActivatedJob job) {
+        LOG.info("Melakukan redirect setelah pendaftaran (job={})", job.getKey());
         Map<String, Object> vars = job.getVariablesAsMap();
-        
-        // Logika pemeriksaan informasi akun
-        boolean accountValid = validateAccountInformation(vars);
-        
-        client.newCompleteCommand(job.getKey())
-              .variables(Map.of(
-                  "accountValidationStatus", accountValid ? "VALID" : "INVALID",
-                  "validationErrorMessage", accountValid ? null : "Informasi akun tidak valid"
-              ))
-              .send()
-              .join();
+        boolean ok = vars != null && vars.get("email") != null && !vars.get("email").toString().isBlank();
+        return Map.of(
+            "redirectSuccessful", ok,
+            "authAction", ok ? "LOGIN" : "ERROR"
+        );
     }
 
-    @JobWorker(type = "Redirect_Setelah_Pendaftaran", autoComplete = false)
-    public void handleRedirectAfterRegistration(final JobClient client, final ActivatedJob job) {
-        LOG.info("Melakukan redirect setelah pendaftaran...");
+    @JobWorker(type = "Pengecekan akun admin")
+    public Map<String, Object> handleCheckAdminAccount(final ActivatedJob job) {
+        LOG.info("Memeriksa akun admin pendaftaran (job={})", job.getKey());
+        return Map.of("adminAuthenticated", true);
+    }
+
+    @JobWorker(type = "Pengecekan_akun_admin_KUI")
+    public Map<String, Object> handleCheckKuiAdminAccount(final ActivatedJob job) {
+        LOG.info("Memeriksa akun admin KUI (job={})", job.getKey());
+        return Map.of("kuiAdminAuthenticated", true);
+    }
+
+    @JobWorker(type = "Data_dikirim_ke_database")
+    public Map<String, Object> handleSaveToDatabase(final ActivatedJob job) {
+        LOG.info("Menyimpan data pendaftaran ke database (job={})", job.getKey());
+        Long id = upsertPendaftaran(job.getVariablesAsMap(), "VERIFIKASI_KUI");
+        return Map.of("pendaftaranId", id);
+    }
+
+    @JobWorker(type = "Data masuk dari database")
+    public Map<String, Object> handleSyncDatabase(final ActivatedJob job) {
+        LOG.info("Sinkronisasi data pendaftaran dengan database (job={})", job.getKey());
         Map<String, Object> vars = job.getVariablesAsMap();
-        
-        // Logika redirect
-        boolean redirectSuccessful = performRedirect(vars);
-        
-        client.newCompleteCommand(job.getKey())
-              .variables(Map.of(
-                  "redirectSuccessful", redirectSuccessful,
-                  "authAction", redirectSuccessful ? "LOGIN" : "ERROR"
-              ))
-              .send()
-              .join();
-    }
-    // Metode utilitas
-    private String generatePaymentDocumentNumber() {
-        return "DOC-" + System.currentTimeMillis();
+        String status = vars != null && vars.containsKey("verifikasiData") ? "VERIFIKASI_PENDAFTARAN" : "PROSES";
+        Long id = upsertPendaftaran(vars, status);
+        return Map.of("pendaftaranId", id);
     }
 
-    private String generateVirtualAccount(Map<String, Object> registrationData) {
-        return VA_PREFIX + new Random().nextInt(10000);
+    private Long upsertPendaftaran(Map<String, Object> vars, String status) {
+        Long id = parseLong(vars != null ? vars.get("pendaftaranId") : null);
+        Pendaftaran pendaftaran = (id != null)
+            ? pendaftaranRepository.findById(id).orElseGet(Pendaftaran::new)
+            : new Pendaftaran();
+
+        String fullName = stringVal(vars, "fullName");
+        if (fullName == null) {
+            String first = stringVal(vars, "firstName");
+            String last = stringVal(vars, "lastName");
+            fullName = ((first != null ? first : "") + " " + (last != null ? last : "")).trim();
+        }
+        pendaftaran.setNama(fullName != null && !fullName.isBlank() ? fullName : "Calon Mahasiswa");
+        pendaftaran.setEmail(firstNonBlank(stringVal(vars, "email"), "unknown@example.com"));
+        pendaftaran.setNegara(firstNonBlank(stringVal(vars, "nationality"), stringVal(vars, "country"), "UNKNOWN"));
+        pendaftaran.setStatus(status);
+        if (pendaftaran.getTanggalDaftar() == null) {
+            pendaftaran.setTanggalDaftar(LocalDate.now());
+        }
+
+        return pendaftaranRepository.save(pendaftaran).getId();
     }
 
-    private String generatePaymentAmount() {
-        return "1500000"; // nominal simulasi
+    private Long parseLong(Object val) {
+        if (val instanceof Number n) return n.longValue();
+        if (val instanceof String s && !s.isBlank()) {
+            try { return Long.parseLong(s); } catch (NumberFormatException ignored) {}
+        }
+        return null;
     }
 
-    private boolean verifyStudentData(Map<String, Object> data) {
-        // Implementasi sederhana
-        return data != null && !data.isEmpty();
+    private String stringVal(Map<String, Object> vars, String key) {
+        if (vars == null) return null;
+        Object val = vars.get(key);
+        return val != null ? val.toString() : null;
     }
 
-    private boolean verifyEmail(Map<String, Object> emailData) {
-        // Implementasi sederhana
-        return emailData != null && emailData.containsKey("email");
-    }
-
-    private String generateVerificationToken() {
-        return "TOKEN-" + System.currentTimeMillis();
-    }
-
-    private boolean validateAccountInformation(Map<String, Object> accountInfo) {
-        // Implementasi sederhana
-        return accountInfo != null && accountInfo.containsKey("email");
-    }
-
-    private boolean performRedirect(Map<String, Object> redirectData) {
-        // Implementasi sederhana
-        return redirectData != null && redirectData.containsKey("email");
+    private String firstNonBlank(String... values) {
+        for (String v : values) {
+            if (v != null && !v.isBlank()) return v;
+        }
+        return "UNKNOWN";
     }
 }

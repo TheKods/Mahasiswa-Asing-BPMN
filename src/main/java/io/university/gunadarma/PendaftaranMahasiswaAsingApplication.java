@@ -1,10 +1,8 @@
 package io.university.gunadarma;
 
-import io.camunda.zeebe.client.ZeebeClient;
-// import io.camunda.zeebe.spring.client.annotation.Deployment; // removed duplicate deployment
+import io.camunda.client.CamundaClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.boot.SpringApplication;
@@ -13,16 +11,19 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import java.util.Map;
 
 @SpringBootApplication
-// @Deployment(resources = "classpath*:/bpmn/pendaftaran-mahasiswa-asing-gunadarma.bpmn") // handled by ZeebeConfig
 public class PendaftaranMahasiswaAsingApplication implements CommandLineRunner {
 
     private static final Logger LOG = LoggerFactory.getLogger(PendaftaranMahasiswaAsingApplication.class);
+    public static final String PROCESS_ID = "Pendaftaran_Mahasiswa_Asing";
 
-    @Autowired
-    private ZeebeClient zeebeClient;
+    private final CamundaClient camundaClient;
 
     @Value("${app.autostart.enabled:false}")
     private boolean autostartEnabled;
+
+    public PendaftaranMahasiswaAsingApplication(CamundaClient camundaClient) {
+        this.camundaClient = camundaClient;
+    }
 
     public static void main(String[] args) {
         SpringApplication.run(PendaftaranMahasiswaAsingApplication.class, args);
@@ -31,12 +32,11 @@ public class PendaftaranMahasiswaAsingApplication implements CommandLineRunner {
     @Override
     public void run(final String... args) {
         if (!autostartEnabled) {
-            LOG.info("Autostart proses dinonaktifkan. Lewati pembuatan instance proses awal.");
+            LOG.info("Autostart proses dinonaktifkan. Mulai proses via http://localhost:8080/workflow");
             return;
         }
-        var bpmnProcessId = "Pendaftaran_Mahasiswa_Asing";
-        var event = zeebeClient.newCreateInstanceCommand()
-                .bpmnProcessId(bpmnProcessId)
+        var event = camundaClient.newCreateInstanceCommand()
+                .bpmnProcessId(PROCESS_ID)
                 .latestVersion()
                 .variables(Map.of(
                     "registrationType", "INTERNATIONAL_STUDENT",
@@ -44,11 +44,7 @@ public class PendaftaranMahasiswaAsingApplication implements CommandLineRunner {
                 ))
                 .send()
                 .join();
-        
-        LOG.info("Memulai instance proses pendaftaran mahasiswa asing: {}", event.getProcessInstanceKey());
-        System.out.println("Aplikasi Pendaftaran Mahasiswa Asing telah berjalan.");
-        System.out.println("Silakan akses aplikasi melalui browser Anda.");
-        System.out.println("URL: http://localhost:8080");
-        System.out.println("Selamat datang di aplikasi Pendaftaran Mahasiswa Asing Universitas Gunadarma!");
+
+        LOG.info("Memulai instance proses Camunda 8.10 pendaftaran mahasiswa asing: {}", event.getProcessInstanceKey());
     }
 }
