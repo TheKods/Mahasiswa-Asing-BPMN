@@ -678,8 +678,13 @@
         <di:waypoint x="1395" y="179" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_04rhgln_di" bpmnElement="Flow_04rhgln">
-        <di:waypoint x="1230" y="179" />
-        <di:waypoint x="1285" y="179" />
+        <di:waypoint x="1180" y="139" />
+        <di:waypoint x="1180" y="102" />
+        <di:waypoint x="910" y="102" />
+        <di:waypoint x="910" y="139" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="985" y="84" width="120" height="14" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_19qalia_di" bpmnElement="Flow_19qalia">
         <di:waypoint x="1180" y="492" />

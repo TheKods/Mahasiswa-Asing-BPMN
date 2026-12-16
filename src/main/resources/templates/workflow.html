@@ -1,76 +1,472 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="id" xmlns:th="http://www.thymeleaf.org">
   <head>
     <meta charset="UTF-8" />
-    <title>Workflow Pendaftaran - Camunda 8.10</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Portal Pendaftaran Mahasiswa Asing — Gunadarma BPMN 8.10</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/bpmn-js@17.11.1/dist/bpmn-navigated-viewer.production.min.js"></script>
+    <style>
+      body { font-family: 'Inter', system-ui, sans-serif; }
+      #bpmn-canvas { height: 560px; background: radial-gradient(#e2e8f0 1px, transparent 1px); background-size: 18px 18px; }
+      .bpmn-highlight .djs-visual > :nth-child(1) { stroke: #4f46e5 !important; stroke-width: 3px !important; fill: #eef2ff !important; }
+      .bjs-powered-by { opacity: 0.45; }
+    </style>
   </head>
-  <body class="bg-gray-100 min-h-screen">
-    <div class="container mx-auto px-4 py-8 max-w-5xl">
-      <div class="bg-white shadow-md rounded-lg p-6">
-        <div class="flex flex-wrap justify-between items-center gap-4 mb-6">
-          <div>
-            <h1 class="text-2xl font-bold text-gray-800">
-              Workflow Pendaftaran Mahasiswa Asing (Camunda 8.10)
+  <body class="bg-slate-50 text-slate-900 min-h-screen antialiased">
+    <!-- Hero Header -->
+    <header class="bg-gradient-to-r from-slate-900 via-indigo-950 to-violet-950 text-white shadow-lg">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+          <div class="space-y-1.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/20 text-indigo-200 border border-indigo-400/30">
+                Universitas Gunadarma &bull; International Office
+              </span>
+              <span id="camundaStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700">
+                <span id="camundaStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                <span id="camundaStatusText">Memeriksa Camunda 8.10...</span>
+              </span>
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+              Portal Workflow Pendaftaran Mahasiswa Asing
             </h1>
-            <p class="text-sm text-gray-500">
-              Spring Boot 3.5.16 &bull; Java 21 LTS &bull; Camunda 8.10 Unified SDK (C8Run RDBMS tanpa Docker/Elasticsearch)
+            <p class="text-sm text-indigo-200/80">
+              Orkestrasi BPMN 2.0 &bull; Camunda 8.10 RDBMS &bull; Spring Boot 3.5.16 &bull; Java 21 LTS
             </p>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <a href="/dashboard" class="px-3 py-2 bg-gray-200 text-gray-800 text-sm rounded hover:bg-gray-300">
-              Dashboard
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <a
+              th:href="${tasklistUrl}"
+              target="_blank"
+              rel="noopener"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium bg-white/10 hover:bg-white/20 border border-white/15 backdrop-blur transition"
+            >
+              <span>Tasklist</span>
+              <span class="text-xs opacity-75">&#8599;</span>
             </a>
-            <a th:href="${tasklistUrl}" target="_blank" class="px-3 py-2 bg-indigo-600 text-white text-sm rounded hover:bg-indigo-700">
-              Buka Tasklist
+            <a
+              th:href="${operateUrl}"
+              target="_blank"
+              rel="noopener"
+              class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-medium bg-white/10 hover:bg-white/20 border border-white/15 backdrop-blur transition"
+            >
+              <span>Operate</span>
+              <span class="text-xs opacity-75">&#8599;</span>
             </a>
-            <a th:href="${operateUrl}" target="_blank" class="px-3 py-2 bg-purple-600 text-white text-sm rounded hover:bg-purple-700">
-              Buka Operate
+            <a
+              href="/dashboard"
+              class="inline-flex items-center px-3.5 py-2 rounded-lg text-sm font-medium bg-white/10 hover:bg-white/20 border border-white/15 backdrop-blur transition"
+            >
+              Analytics
             </a>
-            <form th:action="@{/workflow/start}" method="post">
-              <button type="submit" class="px-4 py-2 bg-blue-600 text-white text-sm rounded hover:bg-blue-700 font-medium">
-                + Mulai Pendaftaran Baru
-              </button>
-            </form>
+            <button
+              type="button"
+              onclick="openStartModal()"
+              class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-indigo-500 hover:bg-indigo-400 text-white shadow-md shadow-indigo-500/30 transition"
+            >
+              <span>+ Mulai Pendaftaran Baru</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <!-- Flash Alerts -->
+      <div
+        th:if="${message}"
+        class="flex items-center justify-between p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm shadow-sm"
+      >
+        <div class="flex items-center gap-2.5">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+          <span th:text="${message}"></span>
+        </div>
+        <a th:href="${tasklistUrl}" target="_blank" class="font-semibold text-emerald-700 hover:underline whitespace-nowrap ml-4">
+          Buka Tasklist &rarr;
+        </a>
+      </div>
+      <div
+        th:if="${error}"
+        class="flex items-center gap-2.5 p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-sm shadow-sm"
+      >
+        <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+        <span th:text="${error}"></span>
+      </div>
+
+      <!-- KPI Cards -->
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Pendaftar</div>
+          <div class="mt-2 flex items-baseline justify-between">
+            <span class="text-3xl font-extrabold text-slate-900" th:text="${totalCount}">0</span>
+            <span class="text-xs font-medium text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded-full">Semua</span>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Sedang Diproses</div>
+          <div class="mt-2 flex items-baseline justify-between">
+            <span class="text-3xl font-extrabold text-blue-600" th:text="${activeCount}">0</span>
+            <span class="text-xs font-medium text-blue-700 bg-blue-50 px-2 py-0.5 rounded-full">Aktif</span>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Revisi Pembayaran</div>
+          <div class="mt-2 flex items-baseline justify-between">
+            <span class="text-3xl font-extrabold text-amber-600" th:text="${rejectedCount}">0</span>
+            <span class="text-xs font-medium text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full">Perlu Aksi</span>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl p-5 border border-slate-200/80 shadow-sm">
+          <div class="text-xs font-semibold uppercase tracking-wider text-slate-500">Selesai Diterima</div>
+          <div class="mt-2 flex items-baseline justify-between">
+            <span class="text-3xl font-extrabold text-emerald-600" th:text="${completedCount}">0</span>
+            <span class="text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">Selesai</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Main Tabs Card -->
+      <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="border-b border-slate-200 px-4 sm:px-6 flex flex-wrap items-center justify-between gap-3 bg-slate-50/70">
+          <nav class="flex gap-1 -mb-px" role="tablist">
+            <button
+              id="tab-btn-list"
+              type="button"
+              onclick="switchTab('list')"
+              class="tab-btn px-4 py-3.5 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 transition"
+            >
+              Daftar Pendaftaran
+            </button>
+            <button
+              id="tab-btn-bpmn"
+              type="button"
+              onclick="switchTab('bpmn')"
+              class="tab-btn px-4 py-3.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition"
+            >
+              Diagram BPMN 2.0 Interaktif
+            </button>
+            <button
+              id="tab-btn-sla"
+              type="button"
+              onclick="switchTab('sla')"
+              class="tab-btn px-4 py-3.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition"
+            >
+              Aturan &amp; SLA Proses
+            </button>
+          </nav>
+
+          <div id="list-controls" class="py-2 flex items-center gap-2">
+            <input
+              id="searchInput"
+              type="text"
+              placeholder="Cari nama, email, negara..."
+              oninput="filterTable()"
+              class="px-3 py-1.5 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 bg-white w-52 sm:w-64"
+            />
+            <select
+              id="statusFilter"
+              onchange="filterTable()"
+              class="px-2.5 py-1.5 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            >
+              <option value="">Semua Status</option>
+              <option value="MULAI_PROSES">Mulai Proses</option>
+              <option value="VERIFIKASI_KUI">Verifikasi KUI</option>
+              <option value="VERIFIKASI_PENDAFTARAN">Verifikasi Pendaftaran</option>
+              <option value="PEMBAYARAN_DITOLAK">Pembayaran Ditolak</option>
+              <option value="SELESAI">Selesai</option>
+            </select>
           </div>
         </div>
 
-        <div th:if="${message}" class="mb-4 p-3 rounded bg-green-100 text-green-800 text-sm" th:text="${message}"></div>
-        <div th:if="${error}" class="mb-4 p-3 rounded bg-red-100 text-red-800 text-sm" th:text="${error}"></div>
+        <!-- TAB 1: Daftar Pendaftaran -->
+        <div id="tab-panel-list" class="p-4 sm:p-6">
+          <div th:if="${#lists.isEmpty(pendaftaranList)}" class="text-center py-14">
+            <div class="mx-auto w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl font-bold mb-3">
+              +
+            </div>
+            <h3 class="text-base font-semibold text-slate-800">Belum ada pendaftaran tercatat</h3>
+            <p class="text-sm text-slate-500 mt-1 mb-4">
+              Klik tombol di bawah untuk memulai instance proses BPMN 2.0 pertama di Camunda 8.10.
+            </p>
+            <button
+              type="button"
+              onclick="openStartModal()"
+              class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition"
+            >
+              + Mulai Pendaftaran Baru
+            </button>
+          </div>
 
-        <h2 class="text-lg font-semibold text-gray-700 mb-3">10 Pendaftaran Terbaru</h2>
-        <div th:if="${#lists.isEmpty(pendaftaranList)}" class="text-center py-8 text-gray-500 border rounded-lg text-sm">
-          Belum ada data pendaftaran tersimpan. Klik <strong>+ Mulai Pendaftaran Baru</strong> lalu lanjutkan pengisian form di Camunda Tasklist.
+          <div th:if="${!#lists.isEmpty(pendaftaranList)}" class="overflow-x-auto">
+            <table id="registrationTable" class="min-w-full divide-y divide-slate-200">
+              <thead>
+                <tr class="text-left text-xs font-semibold uppercase tracking-wider text-slate-500 bg-slate-50/70">
+                  <th class="px-4 py-3 rounded-l-lg">Mahasiswa</th>
+                  <th class="px-4 py-3">Negara</th>
+                  <th class="px-4 py-3">Status</th>
+                  <th class="px-4 py-3">Progres Alur BPMN</th>
+                  <th class="px-4 py-3 rounded-r-lg text-right">Tanggal</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-sm">
+                <tr
+                  th:each="p : ${pendaftaranList}"
+                  th:attr="data-status=${p.status},data-search=${(p.nama != null ? p.nama : '') + ' ' + (p.email != null ? p.email : '') + ' ' + (p.negara != null ? p.negara : '')}"
+                  class="hover:bg-slate-50/80 transition"
+                >
+                  <td class="px-4 py-3.5">
+                    <div class="font-semibold text-slate-900" th:text="${p.nama}">Nama</div>
+                    <div class="text-xs text-slate-500" th:text="${p.email}">email@example.com</div>
+                  </td>
+                  <td class="px-4 py-3.5">
+                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700" th:text="${p.negara}">INTL</span>
+                  </td>
+                  <td class="px-4 py-3.5">
+                    <span
+                      th:text="${p.status}"
+                      th:classappend="${p.status == 'SELESAI' ? 'bg-emerald-100 text-emerald-800' : (p.status == 'PEMBAYARAN_DITOLAK' ? 'bg-rose-100 text-rose-800' : (p.status == 'VERIFIKASI_PENDAFTARAN' ? 'bg-indigo-100 text-indigo-800' : 'bg-blue-100 text-blue-800'))}"
+                      class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold"
+                    >STATUS</span>
+                  </td>
+                  <td class="px-4 py-3.5">
+                    <div class="flex items-center gap-1.5" th:with="step=${p.status == 'SELESAI' ? 5 : (p.status == 'PEMBAYARAN_DITOLAK' ? 4 : (p.status == 'VERIFIKASI_PENDAFTARAN' ? 3 : (p.status == 'VERIFIKASI_KUI' ? 2 : 1)))}">
+                      <span th:classappend="${step >= 1 ? 'bg-indigo-600' : 'bg-slate-200'}" class="h-2 w-7 rounded-full" title="1. Autentikasi & Daftar"></span>
+                      <span th:classappend="${step >= 2 ? 'bg-indigo-600' : 'bg-slate-200'}" class="h-2 w-7 rounded-full" title="2. Verifikasi KUI"></span>
+                      <span th:classappend="${step >= 3 ? 'bg-indigo-600' : 'bg-slate-200'}" class="h-2 w-7 rounded-full" title="3. Verifikasi Pendaftaran"></span>
+                      <span th:classappend="${step >= 4 ? (p.status == 'PEMBAYARAN_DITOLAK' ? 'bg-rose-500' : 'bg-indigo-600') : 'bg-slate-200'}" class="h-2 w-7 rounded-full" title="4. Pembayaran"></span>
+                      <span th:classappend="${step >= 5 ? 'bg-emerald-500' : 'bg-slate-200'}" class="h-2 w-7 rounded-full" title="5. Selesai"></span>
+                      <span class="text-xs text-slate-400 ml-1" th:text="${step + '/5'}">1/5</span>
+                    </div>
+                  </td>
+                  <td class="px-4 py-3.5 text-right text-slate-500 font-mono text-xs" th:text="${p.tanggalDaftar}">2026-12-16</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
 
-        <div th:if="${!#lists.isEmpty(pendaftaranList)}" class="overflow-x-auto">
-          <table class="min-w-full divide-y divide-gray-200 border rounded-lg">
-            <thead class="bg-gray-50">
-              <tr>
-                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nama</th>
-                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Email</th>
-                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Negara</th>
-                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tanggal</th>
-              </tr>
-            </thead>
-            <tbody class="bg-white divide-y divide-gray-200 text-sm">
-              <tr th:each="p : ${pendaftaranList}">
-                <td class="px-4 py-3 font-medium text-gray-900" th:text="${p.nama}">-</td>
-                <td class="px-4 py-3 text-gray-600" th:text="${p.email}">-</td>
-                <td class="px-4 py-3 text-gray-600" th:text="${p.negara}">-</td>
-                <td class="px-4 py-3">
-                  <span class="px-2 py-1 text-xs rounded bg-blue-100 text-blue-800" th:text="${p.status}">-</span>
-                </td>
-                <td class="px-4 py-3 text-gray-500" th:text="${p.tanggalDaftar}">-</td>
-              </tr>
-            </tbody>
-          </table>
+        <!-- TAB 2: Interactive BPMN 2.0 Viewer -->
+        <div id="tab-panel-bpmn" class="hidden">
+          <div class="px-4 sm:px-6 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-xs font-semibold text-slate-500 mr-1">Fokus Alur:</span>
+              <button type="button" onclick="focusBpmnElement('Activity_199zl0p')" class="px-2.5 py-1 text-xs font-medium rounded-md bg-white border border-slate-300 hover:border-indigo-500 hover:text-indigo-600 transition">Flow 1: Autentikasi</button>
+              <button type="button" onclick="focusBpmnElement('Activity_01r6wb1')" class="px-2.5 py-1 text-xs font-medium rounded-md bg-white border border-slate-300 hover:border-indigo-500 hover:text-indigo-600 transition">Flow 2: Pendaftaran</button>
+              <button type="button" onclick="focusBpmnElement('Activity_1vvs4sc')" class="px-2.5 py-1 text-xs font-medium rounded-md bg-white border border-slate-300 hover:border-indigo-500 hover:text-indigo-600 transition">Flow 3: KUI</button>
+              <button type="button" onclick="focusBpmnElement('Activity_12s065a')" class="px-2.5 py-1 text-xs font-medium rounded-md bg-white border border-slate-300 hover:border-indigo-500 hover:text-indigo-600 transition">Flow 4: Verifikasi</button>
+              <button type="button" onclick="focusBpmnElement('Activity_0z8nt52')" class="px-2.5 py-1 text-xs font-medium rounded-md bg-white border border-slate-300 hover:border-indigo-500 hover:text-indigo-600 transition">Loop Pembayaran</button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="zoomBpmn(1.2)" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-white border border-slate-300 hover:bg-slate-100">+</button>
+              <button type="button" onclick="zoomBpmn(0.8)" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-white border border-slate-300 hover:bg-slate-100">&minus;</button>
+              <button type="button" onclick="fitBpmn()" class="px-2.5 py-1 text-xs font-medium rounded-md bg-indigo-600 text-white hover:bg-indigo-700">Fit Layar</button>
+            </div>
+          </div>
+          <div id="bpmn-canvas" class="w-full relative">
+            <div id="bpmn-loading" class="absolute inset-0 flex items-center justify-center text-sm text-slate-500">
+              Memuat diagram BPMN 2.0...
+            </div>
+          </div>
         </div>
+
+        <!-- TAB 3: Aturan & SLA -->
+        <div id="tab-panel-sla" class="hidden p-4 sm:p-6">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60">
+              <h3 class="text-sm font-bold text-slate-800 mb-2">SLA Tenggat &amp; Prioritas (Camunda 8.10)</h3>
+              <ul class="text-xs text-slate-600 space-y-1.5">
+                <li><strong>Verifikasi Pembayaran:</strong> SLA 2 Hari (Prioritas 80)</li>
+                <li><strong>Periksa Dokumen KUI:</strong> SLA 3 Hari (Prioritas 80)</li>
+                <li><strong>Verifikasi Pendaftaran:</strong> SLA 3 Hari (Prioritas 75)</li>
+                <li><strong>Unggah Bukti Bayar:</strong> SLA 5 Hari (Prioritas 70)</li>
+                <li><strong>Formulir Pendaftaran:</strong> SLA 7 Hari (Prioritas 60)</li>
+              </ul>
+            </div>
+            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60">
+              <h3 class="text-sm font-bold text-slate-800 mb-2">Error Boundary &amp; Retry Aman</h3>
+              <ul class="text-xs text-slate-600 space-y-1.5">
+                <li><code class="text-indigo-700">EMAIL_VERIFICATION_FAILED</code> &rarr; User Task Perbaiki Email</li>
+                <li><code class="text-indigo-700">ACCOUNT_VALIDATION_FAILED</code> &rarr; User Task Perbaiki Akun</li>
+                <li><strong>Pembayaran Ditolak:</strong> Notifikasi otomatis &rarr; loop kembali ke Unggah Bukti Bayar</li>
+                <li><strong>Default Gateway Flow:</strong> Aktif di seluruh 3 Exclusive Gateway (anti-incident)</li>
+              </ul>
+            </div>
+            <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/60">
+              <h3 class="text-sm font-bold text-slate-800 mb-2">Cakupan Integrasi 100%</h3>
+              <ul class="text-xs text-slate-600 space-y-1.5">
+                <li><strong>10 / 10 Camunda Forms</strong> terpasang aktif pada User Task</li>
+                <li><strong>11 / 11 Service Task Workers</strong> tersambung ke PostgreSQL 18</li>
+                <li><strong>RDBMS Secondary Storage:</strong> Tanpa Docker lokal &amp; tanpa Elasticsearch</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Start Registration Modal -->
+    <div id="startModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 border border-slate-200">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">Mulai Pendaftaran Mahasiswa Asing</h2>
+            <p class="text-xs text-slate-500">Membuat instance baru <code class="text-indigo-600">Pendaftaran_Mahasiswa_Asing</code> di Camunda 8.10</p>
+          </div>
+          <button type="button" onclick="closeStartModal()" class="text-slate-400 hover:text-slate-700 text-xl leading-none">&times;</button>
+        </div>
+
+        <form th:action="@{/workflow/start}" method="post" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap (Sesuai Paspor)</label>
+            <input
+              type="text"
+              name="fullName"
+              required
+              placeholder="Contoh: Aisyah Rahman"
+              class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Email Mahasiswa</label>
+            <input
+              type="email"
+              name="email"
+              required
+              placeholder="aisyah@example.com"
+              class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Kewarganegaraan</label>
+            <select
+              name="nationality"
+              class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            >
+              <option value="MY">Malaysia (MY)</option>
+              <option value="SG">Singapura (SG)</option>
+              <option value="TH">Thailand (TH)</option>
+              <option value="JP">Jepang (JP)</option>
+              <option value="KR">Korea Selatan (KR)</option>
+              <option value="OTHER">Lainnya</option>
+            </select>
+          </div>
+          <div class="pt-2 flex justify-end gap-2">
+            <button type="button" onclick="closeStartModal()" class="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
+              Batal
+            </button>
+            <button type="submit" class="px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 rounded-lg shadow transition">
+              Mulai Proses BPMN &rarr;
+            </button>
+          </div>
+        </form>
       </div>
     </div>
+
+    <script>
+      let bpmnViewer = null;
+      let bpmnLoaded = false;
+      let lastHighlightedId = null;
+
+      function openStartModal() {
+        document.getElementById('startModal').classList.remove('hidden');
+      }
+      function closeStartModal() {
+        document.getElementById('startModal').classList.add('hidden');
+      }
+
+      function switchTab(tab) {
+        ['list', 'bpmn', 'sla'].forEach((t) => {
+          document.getElementById('tab-panel-' + t).classList.toggle('hidden', t !== tab);
+          const btn = document.getElementById('tab-btn-' + t);
+          if (t === tab) {
+            btn.className = 'tab-btn px-4 py-3.5 text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 transition';
+          } else {
+            btn.className = 'tab-btn px-4 py-3.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition';
+          }
+        });
+        document.getElementById('list-controls').classList.toggle('hidden', tab !== 'list');
+        if (tab === 'bpmn' && !bpmnLoaded) {
+          initBpmnViewer();
+        }
+      }
+
+      function filterTable() {
+        const q = (document.getElementById('searchInput').value || '').toLowerCase();
+        const st = document.getElementById('statusFilter').value || '';
+        document.querySelectorAll('#registrationTable tbody tr').forEach((row) => {
+          const text = (row.getAttribute('data-search') || '').toLowerCase();
+          const rowSt = row.getAttribute('data-status') || '';
+          const match = (!q || text.includes(q)) && (!st || rowSt === st);
+          row.classList.toggle('hidden', !match);
+        });
+      }
+
+      async function initBpmnViewer() {
+        try {
+          const res = await fetch('/api/workflow/bpmn');
+          const xml = await res.text();
+          bpmnViewer = new BpmnJS({ container: '#bpmn-canvas' });
+          await bpmnViewer.importXML(xml);
+          document.getElementById('bpmn-loading').classList.add('hidden');
+          bpmnViewer.get('canvas').zoom('fit-viewport');
+          bpmnLoaded = true;
+        } catch (err) {
+          document.getElementById('bpmn-loading').textContent = 'Gagal memuat diagram BPMN: ' + err.message;
+        }
+      }
+
+      function zoomBpmn(factor) {
+        if (!bpmnViewer) return;
+        const canvas = bpmnViewer.get('canvas');
+        canvas.zoom(canvas.zoom() * factor);
+      }
+
+      function fitBpmn() {
+        if (!bpmnViewer) return;
+        bpmnViewer.get('canvas').zoom('fit-viewport');
+      }
+
+      function focusBpmnElement(elementId) {
+        if (!bpmnViewer) return;
+        const canvas = bpmnViewer.get('canvas');
+        const registry = bpmnViewer.get('elementRegistry');
+        const el = registry.get(elementId);
+        if (!el) return;
+        if (lastHighlightedId) {
+          canvas.removeMarker(lastHighlightedId, 'bpmn-highlight');
+        }
+        canvas.addMarker(elementId, 'bpmn-highlight');
+        lastHighlightedId = elementId;
+        canvas.zoom(1.15, { x: el.x + (el.width || 0) / 2, y: el.y + (el.height || 0) / 2 });
+      }
+
+      async function checkCamundaStatus() {
+        try {
+          const res = await fetch('/api/workflow/status');
+          const data = await res.json();
+          const dot = document.getElementById('camundaStatusDot');
+          const txt = document.getElementById('camundaStatusText');
+          if (data.online) {
+            dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+            txt.textContent = 'Camunda ' + (data.gatewayVersion || '8.10') + ' Online';
+          } else {
+            dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+            txt.textContent = 'Camunda Offline';
+          }
+        } catch (e) {
+          document.getElementById('camundaStatusText').textContent = 'Status tidak diketahui';
+        }
+      }
+
+      checkCamundaStatus();
+    </script>
   </body>
 </html>
