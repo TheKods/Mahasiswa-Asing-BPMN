@@ -28,7 +28,6 @@
         <bpmn:flowNodeRef>Activity_0fb55so</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Activity_0z8nt52</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Activity_1fsvsgx</bpmn:flowNodeRef>
-        <bpmn:flowNodeRef>Gateway_0hjwceg</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Gateway_0l10qrl</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Activity_0sji42j</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Event_0z3lloh</bpmn:flowNodeRef>
@@ -49,12 +48,11 @@
     </bpmn:laneSet>
     <bpmn:sequenceFlow id="Flow_11cod4h" sourceRef="Activity_0sji42j" targetRef="Event_0z3lloh" />
     <bpmn:sequenceFlow id="Flow_0ppmavl" sourceRef="Gateway_0l10qrl" targetRef="Activity_0sji42j" />
-    <bpmn:sequenceFlow id="Flow_0yavm1j" sourceRef="Gateway_0hjwceg" targetRef="Gateway_0l10qrl" />
     <bpmn:sequenceFlow id="Flow_04rhgln" name="Unggah Ulang Bukti Bayar" sourceRef="Activity_1fsvsgx" targetRef="Activity_0z8nt52" />
     <bpmn:sequenceFlow id="Flow_19qalia" name="Pembayaran Ditolak" sourceRef="Gateway_1vndtu8" targetRef="Activity_1fsvsgx">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=string(verifikasiPembayaran) = "false"</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
-    <bpmn:sequenceFlow id="Flow_0tueoz7" name="Pembayaran Diterima" sourceRef="Gateway_1vndtu8" targetRef="Gateway_0hjwceg">
+    <bpmn:sequenceFlow id="Flow_0tueoz7" name="Pembayaran Diterima" sourceRef="Gateway_1vndtu8" targetRef="Gateway_0l10qrl">
       <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=string(verifikasiPembayaran) = "true"</bpmn:conditionExpression>
     </bpmn:sequenceFlow>
     <bpmn:sequenceFlow id="Flow_0j5bzfv" sourceRef="Activity_18l77qj" targetRef="Gateway_1vndtu8" />
@@ -83,14 +81,10 @@
       <bpmn:incoming>Flow_0ppmavl</bpmn:incoming>
       <bpmn:outgoing>Flow_11cod4h</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:exclusiveGateway id="Gateway_0l10qrl">
-      <bpmn:incoming>Flow_0yavm1j</bpmn:incoming>
+    <bpmn:exclusiveGateway id="Gateway_0l10qrl" name="Gabung Jalur Selesai">
+      <bpmn:incoming>Flow_0tueoz7</bpmn:incoming>
       <bpmn:incoming>Flow_1l6vvux</bpmn:incoming>
       <bpmn:outgoing>Flow_0ppmavl</bpmn:outgoing>
-    </bpmn:exclusiveGateway>
-    <bpmn:exclusiveGateway id="Gateway_0hjwceg">
-      <bpmn:incoming>Flow_0tueoz7</bpmn:incoming>
-      <bpmn:outgoing>Flow_0yavm1j</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:serviceTask id="Activity_1fsvsgx" name="Notifikasi Pembayaran Ditolak">
       <bpmn:extensionElements>
@@ -144,6 +138,7 @@
         <zeebe:ioMapping>
           <zeebe:output source="=verificationStatus" target="verificationStatus" />
           <zeebe:output source="=message" target="verificationMessage" />
+          <zeebe:output source="=registrationPath" target="registrationPath" />
         </zeebe:ioMapping>
         <zeebe:taskHeaders>
           <zeebe:header key="verificationStage" value="STUDENT_REGISTRATION" />
@@ -186,7 +181,7 @@
       </bpmn:userTask>
       <bpmn:serviceTask id="Activity_0ckcl4v" name="Pengecekan akun admin">
         <bpmn:extensionElements>
-          <zeebe:taskDefinition type="Pengecekan akun admin" />
+          <zeebe:taskDefinition type="Pengecekan akun admin" retries="3" />
         </bpmn:extensionElements>
         <bpmn:incoming>Flow_1penja4</bpmn:incoming>
         <bpmn:outgoing>Flow_1oofwrm</bpmn:outgoing>
@@ -194,7 +189,7 @@
       <bpmn:sequenceFlow id="Flow_1oofwrm" sourceRef="Activity_0ckcl4v" targetRef="Activity_0rysjak" />
       <bpmn:serviceTask id="Activity_0rysjak" name="Data masuk dari database">
         <bpmn:extensionElements>
-          <zeebe:taskDefinition type="Data masuk dari database" />
+          <zeebe:taskDefinition type="Data masuk dari database" retries="3" />
         </bpmn:extensionElements>
         <bpmn:incoming>Flow_1oofwrm</bpmn:incoming>
         <bpmn:outgoing>Flow_0pr9kq4</bpmn:outgoing>
@@ -207,7 +202,7 @@
       <bpmn:sequenceFlow id="Flow_0pr9kq4" sourceRef="Activity_0rysjak" targetRef="Activity_VerifyRegistrationData" />
       <bpmn:serviceTask id="Activity_1xzqhie" name="Data terkirim ke database">
         <bpmn:extensionElements>
-          <zeebe:taskDefinition type="Data masuk dari database" />
+          <zeebe:taskDefinition type="Data masuk dari database" retries="3" />
         </bpmn:extensionElements>
         <bpmn:incoming>Flow_0opyvri</bpmn:incoming>
         <bpmn:outgoing>Flow_1rsqf4h</bpmn:outgoing>
@@ -268,7 +263,7 @@
       <bpmn:sequenceFlow id="Flow_0za04vz" sourceRef="Activity_0gi2gr7" targetRef="Activity_06z8x13" />
       <bpmn:serviceTask id="Activity_06z8x13" name="Simpan Hasil Verifikasi KUI ke Database">
         <bpmn:extensionElements>
-          <zeebe:taskDefinition type="Data_dikirim_ke_database" />
+          <zeebe:taskDefinition type="Data_dikirim_ke_database" retries="3" />
         </bpmn:extensionElements>
         <bpmn:incoming>Flow_0za04vz</bpmn:incoming>
         <bpmn:outgoing>Flow_1dr57bi</bpmn:outgoing>
@@ -280,7 +275,7 @@
       <bpmn:dataStoreReference id="DataStoreReference_065a0lo" />
       <bpmn:serviceTask id="Activity_0ayz056" name="Pengecekan akun admin KUI">
         <bpmn:extensionElements>
-          <zeebe:taskDefinition type="Pengecekan_akun_admin_KUI" />
+          <zeebe:taskDefinition type="Pengecekan_akun_admin_KUI" retries="3" />
         </bpmn:extensionElements>
         <bpmn:incoming>Flow_0aoijwl</bpmn:incoming>
         <bpmn:outgoing>Flow_1dlsej2</bpmn:outgoing>
@@ -369,10 +364,10 @@
       <bpmn:sequenceFlow id="Flow_1p2n1iz" sourceRef="Event_128kd5u" targetRef="Activity_1d92yy7" />
       <bpmn:sequenceFlow id="Flow_18he8sd" sourceRef="Activity_1d92yy7" targetRef="Gateway_0bzig45" />
       <bpmn:sequenceFlow id="Flow_0fx2nuf" name="Sudah memiliki akun" sourceRef="Gateway_0bzig45" targetRef="Activity_19c4i9r">
-        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=authAction = "signin"</bpmn:conditionExpression>
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=lower case(string(authAction)) = "signin"</bpmn:conditionExpression>
       </bpmn:sequenceFlow>
       <bpmn:sequenceFlow id="Flow_1o1qx17" name="Belum memiliki akun" sourceRef="Gateway_0bzig45" targetRef="Activity_1gs2eyi">
-        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=authAction = "signup"</bpmn:conditionExpression>
+        <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">=lower case(string(authAction)) = "signup"</bpmn:conditionExpression>
       </bpmn:sequenceFlow>
       <bpmn:exclusiveGateway id="Gateway_0bzig45" name="Sudah Punya Akun?" default="Flow_1o1qx17">
         <bpmn:incoming>Flow_18he8sd</bpmn:incoming>
@@ -467,6 +462,8 @@
       <bpmn:userTask id="Activity_0l2so9l" name="Perbaiki Email Pendaftaran">
         <bpmn:extensionElements>
           <zeebe:formDefinition formId="form-data-akun" />
+          <zeebe:taskSchedule dueDate="=now() + duration(&quot;P1D&quot;)" />
+          <zeebe:priorityDefinition priority="85" />
           <zeebe:userTask />
         </bpmn:extensionElements>
         <bpmn:incoming>Flow_0vk0a7z</bpmn:incoming>
@@ -503,6 +500,8 @@
       <bpmn:userTask id="Activity_1a1m42b" name="Perbaiki Informasi Akun">
         <bpmn:extensionElements>
           <zeebe:formDefinition formId="form-data-akun" />
+          <zeebe:taskSchedule dueDate="=now() + duration(&quot;P1D&quot;)" />
+          <zeebe:priorityDefinition priority="85" />
           <zeebe:userTask />
         </bpmn:extensionElements>
         <bpmn:incoming>Flow_1gjxi11</bpmn:incoming>
@@ -538,7 +537,7 @@
       <bpmn:sequenceFlow id="Flow_1p2yvk2" sourceRef="Activity_0rcij3s" targetRef="Event_00x13pe" />
       <bpmn:serviceTask id="Activity_0rcij3s" name="Redirect Setelah Pendaftaran">
         <bpmn:extensionElements>
-          <zeebe:taskDefinition type="Redirect_Setelah_Pendaftaran" />
+          <zeebe:taskDefinition type="Redirect_Setelah_Pendaftaran" retries="3" />
           <zeebe:ioMapping>
             <zeebe:input source="=email" target="email" />
             <zeebe:output source="=redirectSuccessful" target="redirectSuccessful" />
@@ -550,7 +549,7 @@
       </bpmn:serviceTask>
       <bpmn:serviceTask id="Activity_1nz8tat" name="Redirect Setelah login">
         <bpmn:extensionElements>
-          <zeebe:taskDefinition type="Redirect_Setelah_Pendaftaran" />
+          <zeebe:taskDefinition type="Redirect_Setelah_Pendaftaran" retries="3" />
           <zeebe:ioMapping>
             <zeebe:input source="=email" target="email" />
             <zeebe:output source="=redirectSuccessful" target="redirectSuccessful" />
@@ -606,9 +605,6 @@
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Gateway_1b5i43c_di" bpmnElement="Gateway_0l10qrl" isMarkerVisible="true">
         <dc:Bounds x="1395" y="154" width="50" height="50" />
-      </bpmndi:BPMNShape>
-      <bpmndi:BPMNShape id="Gateway_0hjwceg_di" bpmnElement="Gateway_0hjwceg" isMarkerVisible="true">
-        <dc:Bounds x="1285" y="154" width="50" height="50" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Activity_1fsvsgx_di" bpmnElement="Activity_1fsvsgx">
         <dc:Bounds x="1130" y="139" width="100" height="80" />
@@ -673,10 +669,6 @@
         <di:waypoint x="1445" y="179" />
         <di:waypoint x="1500" y="179" />
       </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_0yavm1j_di" bpmnElement="Flow_0yavm1j">
-        <di:waypoint x="1335" y="179" />
-        <di:waypoint x="1395" y="179" />
-      </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Flow_04rhgln_di" bpmnElement="Flow_04rhgln">
         <di:waypoint x="1180" y="139" />
         <di:waypoint x="1180" y="102" />
@@ -696,7 +688,8 @@
       <bpmndi:BPMNEdge id="Flow_0tueoz7_di" bpmnElement="Flow_0tueoz7">
         <di:waypoint x="1205" y="517" />
         <di:waypoint x="1310" y="517" />
-        <di:waypoint x="1310" y="204" />
+        <di:waypoint x="1310" y="179" />
+        <di:waypoint x="1395" y="179" />
         <bpmndi:BPMNLabel>
           <dc:Bounds x="1226" y="486" width="63" height="27" />
         </bpmndi:BPMNLabel>

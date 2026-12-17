@@ -13,12 +13,14 @@ import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
+import java.util.regex.Pattern;
 
 @Component
 public class RegistrationWorker {
 
     private static final Logger LOG = LoggerFactory.getLogger(RegistrationWorker.class);
     private static final String VA_PREFIX = "8881";
+    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
 
     private final PendaftaranRepository pendaftaranRepository;
     private final Random random = new Random();
@@ -30,7 +32,9 @@ public class RegistrationWorker {
     @JobWorker(type = "create-payment-document")
     public Map<String, Object> handleCreatePaymentDocument(final ActivatedJob job) {
         LOG.info("Mengeksekusi 'create-payment-document' (job={})", job.getKey());
+        Long id = upsertPendaftaran(job.getVariablesAsMap(), "MENUNGGU_PEMBAYARAN");
         return Map.of(
+            "pendaftaranId", id,
             "paymentDocumentNumber", "DOC-" + System.currentTimeMillis(),
             "virtualAccountNumber", VA_PREFIX + String.format("%04d", random.nextInt(10000)),
             "paymentAmount", "1500000",
@@ -43,9 +47,13 @@ public class RegistrationWorker {
         LOG.info("Memproses verifikasi mahasiswa (job={})", job.getKey());
         Map<String, Object> vars = job.getVariablesAsMap();
         boolean verified = vars != null && !vars.isEmpty();
+        String verifikasiData = firstNonBlank(stringVal(vars, "verifikasiData"), stringVal(vars, "radio_87717j"), "false");
+        boolean isBeasiswa = "true".equalsIgnoreCase(verifikasiData);
         return Map.of(
             "verificationStatus", verified ? "VERIFIED" : "REJECTED",
-            "message", verified ? "Verifikasi berhasil" : "Verifikasi gagal"
+            "verifikasiData", isBeasiswa ? "true" : "false",
+            "registrationPath", isBeasiswa ? "BEASISWA" : "REGULER",
+            "message", isBeasiswa ? "Verifikasi berhasil (Jalur Beasiswa)" : "Verifikasi berhasil (Jalur Reguler)"
         );
     }
 
@@ -53,11 +61,11 @@ public class RegistrationWorker {
     public void handleEmailVerification(final JobClient client, final ActivatedJob job) {
         LOG.info("Memverifikasi email (job={})", job.getKey());
         Map<String, Object> vars = job.getVariablesAsMap();
-        String email = stringVal(vars, "email");
-        if (email == null || !email.contains("@")) {
+        String email = firstNonBlank(stringVal(vars, "email"), stringVal(vars, "emailToVerify"), "");
+        if (!EMAIL_PATTERN.matcher(email).matches()) {
             client.newThrowErrorCommand(job.getKey())
                 .errorCode("EMAIL_VERIFICATION_FAILED")
-                .errorMessage("Format email tidak valid atau kosong")
+                .errorMessage("Format email tidak valid atau kosong: " + email)
                 .send()
                 .join();
             return;
@@ -75,11 +83,11 @@ public class RegistrationWorker {
     public void handleAccountInformationCheck(final JobClient client, final ActivatedJob job) {
         LOG.info("Memeriksa informasi akun (job={})", job.getKey());
         Map<String, Object> vars = job.getVariablesAsMap();
-        String email = stringVal(vars, "email");
-        if (email == null || !email.contains("@")) {
+        String email = firstNonBlank(stringVal(vars, "email"), stringVal(vars, "accountEmail"), "");
+        if (!EMAIL_PATTERN.matcher(email).matches()) {
             client.newThrowErrorCommand(job.getKey())
                 .errorCode("ACCOUNT_VALIDATION_FAILED")
-                .errorMessage("Informasi akun tidak valid")
+                .errorMessage("Informasi akun tidak valid: " + email)
                 .send()
                 .join();
             return;
